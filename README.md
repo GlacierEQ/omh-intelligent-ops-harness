@@ -1,55 +1,28 @@
-# omh-intelligent-ops-harness
+# OMH Intelligent Ops Harness
 
-The strongest operating harness for intelligent ops and high-function, thorough
-end-to-end outcomes. It is the operating system a mission runs on: boots every
-node through the APEX Boot Protocol, runs the full cycle in one turn, rates every
-claim on the epistemic ladder (E0–E4), structures multi-agent work as
-planner → worker → advisor, and persists an append-only gate-bridge ledger so
-generated ≠ executed ≠ verified ≠ committed ≠ deployed ≠ observed.
+Run a task in a Git checkout through the installed `agent-harness`. The command executes the task, runs the project's independent artifact check, and prints the saved native receipt. The mission ID survives retries.
 
-## Layout
+## Run
 
-```
-omh-intelligent-ops-harness/
-├── SKILL.md                      (master harness — the operator contract)
-├── scripts/run-harness.sh        (end-to-end cycle runner)
-└── tests/self-test.sh            (harness self-verification)
-```
-
-## Running the harness
+Use a Linux executor with Bash, Python 3.9+, and an installed `agent-harness` 0.4.2. The native harness needs Node.js 24+, Git, OpenCode 1.14.28, and a private policy with the checkout, provider, artifact, and independent check.
 
 ```sh
-# dry-run: print the plan, exit 0 (no work performed)
-bin/run-harness.sh omh-mymission --dry-run --dir /root/workspace
-
-# full run: boots, analyzes, plans, executes, tests, fixes, verifies, deploys, rewards
-bin/run-harness.sh omh-mymission --mode make-it-heavy --dir /root/workspace
+export OMH_HARNESS_POLICY=/absolute/private/policy.json
+scripts/run-harness.sh build-report --task 'Generate the requested report and verify its contents.'
 ```
 
-### Modes
+Pass `--policy` to select a policy for one invocation. Use `--dir` to constrain the checkout to a workspace. The execution directory always comes from the policy.
 
-- **`make-it-heavy`** (default): full 7-check verify, every acceptance criterion gets an E0 artifact, advisor re-runs every check, at most 2 repair cycles per node then escalate to planner.
-- **`lite`**: scout/research/reversible edits; E0 still required for every claim.
+For a resume or a task with pinned evidence, pass the native `--request` JSON file. A `runId` in that file must match the mission argument. With neither `--task` nor `--request`, the command reads `.scratch/<mission>/request.json` in the workspace.
 
-## Verification
+`--mode make-it-heavy` selects the build profile and `--mode lite` selects the review profile. The requested mode must match the private policy. Without a mode flag the command uses the policy's profile. `--dry-run` prints the command and workspace without starting the native executor.
 
-| Gate | Command | Timeout |
-| --- | --- | --- |
-| shellcheck | `shellcheck scripts` | 60s |
-| unit tests | `pytest -q -p no:cacheprovider` | 120s |
-| build chain | `ws-verify` | 120s |
-| verify (post) | `ws-verify` | 60s |
-| fix loop | shellcheck + pytest + ws-verify | 60s each |
-
-The gate-bridge ledger is append-only JSONL. Every turn records: turn, phase,
-claim, tier (E0–E4), verdict, cmd, sha256.
+On a failed independent check, resolve the check failure and run the same mission with the same request. The native harness reconciles the existing operation and verifies its effect. The shell command exits nonzero for a failed run. [Receipt fields](references/evidence-ledger.md)
 
 ## Self-test
 
 ```sh
-bash tests/self-test.sh
+OMH_AGENT_HARNESS=/path/to/agent-harness OMH_TEST_OPENCODE=/path/to/opencode bash tests/self-test.sh
 ```
 
-All checks must be green: bundle complete, runner executable, dry-run exits 0,
-gate-bridge ledger created, bootstrap commands present, bogus mode rejected,
-epistemic ladder present.
+The test writes a real file through OpenCode in a disposable checkout, forces a failing independent check, then retries and verifies the existing file. It asserts that the retry and accepted replay cause zero additional provider requests. The test uses a local deterministic provider.
