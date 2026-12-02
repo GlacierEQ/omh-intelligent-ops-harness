@@ -47,7 +47,8 @@ def saved_receipt(policy, policy_digest, mission):
             if (not stat.S_ISREG(info.st_mode) or info.st_uid != os.getuid()
                     or info.st_mode & 0o077 or info.st_size > 1024 * 1024):
                 raise ValueError("Invalid private receipt file")
-            result = json.loads(stream.read())
+            raw = stream.read()
+            result = json.loads(raw)
     except (OSError, ValueError) as error:
         raise MissionError("receipt-read", f"Could not read the saved acceptance for {mission}") from error
     receipt = result.get("receipt") if isinstance(result, dict) else None
@@ -67,6 +68,16 @@ def saved_receipt(policy, policy_digest, mission):
             or not isinstance(result.get("sha256"), str)
             or not DIGEST.fullmatch(result["sha256"])):
         raise MissionError("receipt-binding", f"The saved acceptance does not match mission {mission} and its policy")
+
+    # The native writer stores the receipt's exact JSON bytes inside the envelope.
+    # Hash those bytes to match the native digest without reserializing in Python.
+    wire = raw.rstrip(b"\r\n")
+    prefix = b'{"receipt":'
+    checksum = result["sha256"]
+    suffix = b',"sha256":"' + checksum.encode("ascii") + b'"}'
+    if (not wire.startswith(prefix) or not wire.endswith(suffix)
+            or sha256(wire[len(prefix):-len(suffix)]).hexdigest() != checksum):
+        raise MissionError("receipt-integrity", f"The saved receipt checksum does not match mission {mission}")
     return result
 
 

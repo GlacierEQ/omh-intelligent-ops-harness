@@ -212,12 +212,25 @@ assert Path("report.md").read_text().splitlines() == [
             code, recovered = run(MISSION, "--request", str(request))
             assert code == 0 and recovered["receipt"]["artifactSha256"] == sha(report_json), recovered
             assert recovered["receipt"]["independentCheckExit"] == 0
-            assert json.loads((state / f"accepted-{MISSION}.json").read_text()) == recovered
+            acceptance = state / f"accepted-{MISSION}.json"
+            original = acceptance.read_bytes()
+            assert json.loads(original) == recovered
             assert run(MISSION, "--task", TASK) == (0, recovered)
             assert len(posts) == 4
             run_check()
             first_report = json.loads(report_json.read_text())
             assert len(first_report["ids"]) == 32
+
+            timestamp = recovered["receipt"]["verifiedAt"].encode("ascii")
+            altered = original.replace(timestamp, b"2000-01-01T00:00:00.000Z", 1)
+            assert altered != original
+            acceptance.write_bytes(altered)
+            try:
+                code, rejected = run(FOLLOW_UP, "--resume", MISSION, "--task", FOLLOW_UP_TASK, "--dry-run")
+                assert code == 1 and rejected["stage"] == "receipt-integrity", rejected
+                assert len(posts) == 4
+            finally:
+                acceptance.write_bytes(original)
 
             set_direction("R2")
             check_mode.write_text("R2")
@@ -251,7 +264,8 @@ assert Path("report.md").read_text().splitlines() == [
                        == [1,2,3] for r in turns)
             print(json.dumps({"status":"passed", "input_entries":len(entries), "artifacts_verified":2,
               "first_included_entries":32,"follow_up_included_entries":16,"resumed_same_native_session":True,
-              "checker_failure_exit":1, "stale_artifact_rejected":True, "retry_and_replay_added_provider_requests":0,
+              "checker_failure_exit":1, "stale_artifact_rejected":True, "altered_acceptance_rejected":True,
+              "retry_and_replay_added_provider_requests":0,
               "total_provider_requests":len(posts), "durable_turn_records":len(turns)}))
         finally:
             server.shutdown()
