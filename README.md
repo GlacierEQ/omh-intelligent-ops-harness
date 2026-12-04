@@ -31,3 +31,11 @@ OMH_AGENT_HARNESS=/path/to/agent-harness OMH_TEST_OPENCODE=/path/to/opencode bas
 ```
 
 The test runs OpenCode with a local deterministic provider in a disposable checkout. It reads a 48-entry ledger, writes and independently verifies JSON and Markdown reports, and updates both reports in the same native session after a change in direction. It covers a failed independent check, a retry and replay with zero additional provider requests, and rejection of an artifact that changes after native verification.
+
+## Real-code & foundation gate
+
+Run the fail-closed AST and repository foundation gate against any checkout (rejects stub bodies, `eval`/`exec`, bare `except:`, placeholder markers, broken symlinks, complexity > 15, missing `.env` ignore, or missing CI/lockfile/tests):
+
+```sh
+scripts/verify-real-code.sh /path/to/repo --check-foundation --json
+```

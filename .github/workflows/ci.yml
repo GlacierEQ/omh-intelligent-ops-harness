@@ -26,11 +26,14 @@ jobs:
 
       - name: Shell syntax and ShellCheck
         run: |
-          bash -n scripts/run-harness.sh tests/self-test.sh
-          shellcheck scripts/run-harness.sh tests/self-test.sh
+          bash -n scripts/run-harness.sh scripts/verify-real-code.sh tests/self-test.sh
+          shellcheck scripts/run-harness.sh scripts/verify-real-code.sh tests/self-test.sh
 
       - name: Python lint check
         run: uv run ruff check scripts tests
 
-      - name: Run receipt and artifact verification tests
-        run: uv run pytest tests/test_omh_run.py -v
+      - name: Real-code & foundation gate
+        run: uv run python scripts/real_code_gate.py . --check-foundation
+
+      - name: Run receipt, artifact, and real-code gate tests
+        run: uv run pytest tests/test_omh_run.py tests/test_real_code_gate.py -v
