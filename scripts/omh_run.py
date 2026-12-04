@@ -2,16 +2,15 @@
 """Run an OMH mission through the installed native agent harness."""
 
 import argparse
-from hashlib import sha256
 import json
 import os
-from pathlib import Path
 import re
 import shutil
 import stat
 import subprocess
 import sys
-
+from hashlib import sha256
+from pathlib import Path
 
 MISSION_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]{0,79}")
 DIGEST = re.compile(r"[0-9a-f]{64}")

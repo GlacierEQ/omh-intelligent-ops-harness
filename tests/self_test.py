@@ -2,17 +2,16 @@
 """Run a multi-artifact build and continuation through real OpenCode."""
 
 import hashlib
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import os
-from pathlib import Path
 import re
 import shutil
 import subprocess
 import sys
 import tempfile
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
 from threading import Thread
-
 
 RUNNER = Path(__file__).resolve().parents[1] / "scripts" / "run-harness.sh"
 MODEL = "omh-local-fixture"
